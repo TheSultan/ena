@@ -82,9 +82,9 @@ async function testHomepage() {
   const f = await loadIframe('../index.html');
   const doc = f.contentDocument;
   const cards = [...doc.querySelectorAll('.game-card')];
-  check('Homepage', 'has 7 game cards', cards.length === 7, `found ${cards.length}`);
+  check('Homepage', 'has 8 game cards', cards.length === 8, `found ${cards.length}`);
 
-  ['tictactoe', 'memory', 'counting', 'spinner', 'stickers', 'storybook', 'zingo'].forEach(name => {
+  ['tictactoe', 'memory', 'counting', 'spinner', 'stickers', 'storybook', 'zingo', 'cartmatch'].forEach(name => {
     const href = `${name}/index.html`;
     check('Homepage', `links to ${name}`, cards.some(c => c.getAttribute('href') === href));
   });
@@ -376,6 +376,71 @@ async function testZingo() {
   check('Zingo', 'Play again deals a fresh card', covered() === 0 && !doc.getElementById('win').classList.contains('show') && doc.getElementById('zing-btn').style.display !== 'none');
 }
 
+// ---------------------------------------------------------------- Cart Match
+
+const CARTMATCH_PATIENCE_MS = 6000;
+const CARTMATCH_ANIM_MS = 600;
+
+async function testCartMatch() {
+  const f = await loadIframe('../cartmatch/index.html');
+  const doc = f.contentDocument;
+  const tiles = () => [...doc.querySelectorAll('.shelf-tile')];
+  const matchedNum = () => Number(doc.getElementById('matched-num').textContent);
+  const roundNum = () => Number(doc.getElementById('round-num').textContent);
+  const activeColorName = () => doc.getElementById('cart-color-name').textContent.replace(' Cart', '');
+  const matchTile = () => tiles().find(t => t.querySelector('.tile-color').textContent.includes(activeColorName()));
+  const wrongTile = () => tiles().find(t => !t.querySelector('.tile-color').textContent.includes(activeColorName()));
+
+  check('Cart Match', 'starts on the edition screen', !doc.getElementById('screen-edition').classList.contains('hidden'));
+
+  doc.getElementById('pony-edition-btn').click();
+  check('Cart Match', 'starting Pony Edition shows the game screen', !doc.getElementById('screen-game').classList.contains('hidden'));
+  check('Cart Match', 'pony edition has 10 shelf tiles labeled A-J',
+    tiles().length === 10 && tiles().map(t => t.querySelector('.tile-letter').textContent).join('') === 'ABCDEFGHIJ');
+  check('Cart Match', 'round starts at 1', roundNum() === 1);
+
+  const matchedBefore = matchedNum();
+  matchTile().click();
+  check('Cart Match', 'matching the cart color increments the matched count', matchedNum() === matchedBefore + 1);
+  check('Cart Match', 'confetti spawns on a match', confettiCount(doc) > 0);
+  await sleep(CARTMATCH_ANIM_MS + 200);
+  check('Cart Match', 'round advances after a match', roundNum() === 2);
+
+  const wt = wrongTile();
+  const matchedBeforeWrong = matchedNum();
+  const roundBeforeWrong = roundNum();
+  wt.click();
+  check('Cart Match', 'clicking a non-matching character shakes it without matching',
+    wt.classList.contains('nope') && matchedNum() === matchedBeforeWrong && roundNum() === roundBeforeWrong);
+
+  const matchedBeforeMiss = matchedNum();
+  const roundBeforeMiss = roundNum();
+  await sleep(CARTMATCH_PATIENCE_MS + CARTMATCH_ANIM_MS + 200);
+  check('Cart Match', 'an unmatched cart times out and advances the round without scoring',
+    matchedNum() === matchedBeforeMiss && roundNum() === roundBeforeMiss + 1);
+
+  doc.getElementById('quit-btn').click();
+  check('Cart Match', 'New Game returns to the edition screen', !doc.getElementById('screen-edition').classList.contains('hidden'));
+
+  doc.getElementById('family-edition-btn').click();
+  check('Cart Match', 'Family Edition starts with 3 rows', doc.querySelectorAll('.family-row').length === 3);
+
+  doc.getElementById('add-person-btn').click();
+  check('Cart Match', 'Add Person adds a row', doc.querySelectorAll('.family-row').length === 4);
+
+  doc.getElementById('family-start-btn').click();
+  check('Cart Match', 'Start Game is blocked while names are blank', !doc.getElementById('screen-family-setup').classList.contains('hidden'));
+  check('Cart Match', 'blank names are flagged invalid', doc.querySelectorAll('.name-input.invalid').length > 0);
+
+  [...doc.querySelectorAll('.name-input')].forEach((input, i) => {
+    input.value = 'Person' + i;
+    input.dispatchEvent(new Event('input'));
+  });
+  doc.getElementById('family-start-btn').click();
+  check('Cart Match', 'Start Game proceeds once every name is filled in', !doc.getElementById('screen-game').classList.contains('hidden'));
+  check('Cart Match', 'family edition shelf has one tile per person', doc.querySelectorAll('.shelf-tile').length === 4);
+}
+
 // ---------------------------------------------------------------- Run everything
 
 async function main() {
@@ -388,6 +453,7 @@ async function main() {
     ['Stickers', testStickers],
     ['Storybook', testStorybook],
     ['Zingo', testZingo],
+    ['Cart Match', testCartMatch],
   ];
   for (const [name, fn] of suite) {
     try {

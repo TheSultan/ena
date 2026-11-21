@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Color Cart Match!</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #e8eaf6 0%, #fce4ec 50%, #e0f7fa 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: 'Segoe UI', sans-serif;
+      padding: 16px;
+      gap: 14px;
+      touch-action: manipulation;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      color: #7b1fa2;
+      text-shadow: 2px 2px 0 #fff;
+      text-align: center;
+    }
+
+    .screen {
+      width: min(640px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .screen.hidden { display: none; }
+
+    .subtitle {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #6a1b9a;
+      text-align: center;
+    }
+
+    button { font-family: inherit; cursor: pointer; }
+
+    .toggle-row, .edition-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+    .toggle-btn, .edition-btn {
+      background: white;
+      border: 3px solid #ce93d8;
+      border-radius: 50px;
+      padding: 12px 26px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #6a1b9a;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .toggle-btn.active, .edition-btn:hover { background: #ab47bc; color: white; border-color: #ab47bc; transform: scale(1.05); }
+
+    .big-btn, #add-person-btn, #family-back-btn, #new-edition-btn, #quit-btn {
+      background: linear-gradient(135deg, #ab47bc, #7b1fa2);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 36px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(123,31,162,0.35);
+      transition: transform 0.1s;
+      letter-spacing: 0.02em;
+    }
+    .big-btn:hover, #add-person-btn:hover, #family-back-btn:hover, #new-edition-btn:hover, #quit-btn:hover { transform: scale(1.04); }
+    #add-person-btn { padding: 10px 24px; font-size: 1rem; }
+    #add-person-btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+    #family-back-btn, #new-edition-btn, #quit-btn { background: #ce93d8; box-shadow: none; padding: 10px 22px; font-size: 1rem; }
+
+    #family-rows { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+    .family-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: white;
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .name-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 8px 10px;
+      border: 2px solid #e1bee7;
+      border-radius: 10px;
+      color: #4a148c;
+    }
+    .name-input.invalid { border-color: #e53935; }
+    .color-pick { display: flex; gap: 6px; flex-shrink: 0; }
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+    }
+    .color-swatch.selected { border-color: #4a148c; transform: scale(1.1); }
+    .remove-row-btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      color: #b71c1c;
+      flex-shrink: 0;
+    }
+    .family-actions { display: flex; justify-content: center; }
+
+    #game-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      color: #6a1b9a;
+      font-size: 1.1rem;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #session-timer.hidden { display: none; }
+
+    #track {
+      width: 100%;
+      background: white;
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cart {
+      width: min(280px, 90%);
+      background: #faf5ff;
+      border: 4px solid #ce93d8;
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+    .cart-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+    }
+    .cart-color-name { font-size: 1.25rem; font-weight: 800; color: #4a148c; }
+    .cart-wheels { display: flex; gap: 60px; }
+    .cart-wheels span {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #4a148c;
+    }
+    .patience-bar {
+      width: 100%;
+      height: 10px;
+      background: #e1bee7;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .patience-fill { height: 100%; width: 100%; background: #66bb6a; border-radius: 99px; }
+
+    .cart-enter { animation: cart-slide-in 0.6s ease-out; }
+    @keyframes cart-slide-in {
+      from { transform: translateX(120%); opacity: 0; }
+      to   { transform: translateX(0); opacity: 1; }
+    }
+    .cart-matched { animation: cart-pop 0.6s ease-out; }
+    @keyframes cart-pop {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.18) rotate(-4deg); }
+      100% { transform: scale(0.9) translateY(-30px); opacity: 0; }
+    }
+    .cart-missed { animation: cart-shake-out 0.6s ease-in; }
+    @keyframes cart-shake-out {
+      0%   { transform: translateX(0); opacity: 1; }
+      20%  { transform: translateX(-10px); }
+      40%  { transform: translateX(8px); }
+      100% { transform: translateX(-140%); opacity: 0; }
+    }
+
+    #queue-preview { display: flex; gap: 8px; align-items: center; min-height: 14px; }
+    .queue-dot { width: 14px; height: 14px; border-radius: 50%; opacity: 0.6; }
+
+    #shelf {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 12px;
+    }
+
+    .shelf-tile {
+      background: white;
+      border: 4px solid #90caf9;
+      border-radius: 16px;
+      padding: 10px 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      position: relative;
+      transition: transform 0.1s;
+    }
+    .shelf-tile:hover { transform: scale(1.04); }
+    .shelf-tile img { width: 100%; max-width: 64px; height: 64px; object-fit: contain; }
+    .avatar-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.8rem;
+      font-weight: 800;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    }
+    .tile-letter {
+      position: absolute;
+      top: -10px;
+      left: -10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #7b1fa2;
+      color: white;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .tile-name { font-size: 0.85rem; font-weight: 800; color: #4a148c; text-align: center; }
+    .tile-color { font-size: 0.72rem; font-weight: 700; color: #7b7b7b; display: flex; align-items: center; gap: 4px; }
+    .tile-color .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .shelf-tile.nope { animation: shake 0.35s; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    #results-title { font-size: 1.8rem; color: #e91e63; text-shadow: 2px 2px 0 #fff; text-align: center; animation: cart-pop-in 0.5s ease-out; }
+    @keyframes cart-pop-in {
+      0% { transform: scale(0); }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    .confetti {
+      position: fixed;
+      top: -12px;
+      border-radius: 3px;
+      animation: fall linear forwards;
+      z-index: 20;
+      pointer-events: none;
+    }
+    @keyframes fall {
+      to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; gap: 10px; }
+      h1 { font-size: 1.7rem; }
+      .subtitle { font-size: 1rem; }
+      .toggle-btn, .edition-btn { padding: 10px 18px; font-size: 0.95rem; }
+      #track { padding: 14px; }
+      .cart-badge { width: 52px; height: 52px; }
+      .cart-color-name { font-size: 1.05rem; }
+      #shelf { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; }
+      .shelf-tile img, .avatar-circle { width: 48px; height: 48px; }
+      .avatar-circle { font-size: 1.3rem; }
+      .tile-name { font-size: 0.72rem; }
+      .tile-color { font-size: 0.62rem; }
+      #results-title { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🚃 Color Cart Match!</h1>
+
+  <div id="screen-edition" class="screen">
+    <p class="subtitle">How long do you want to play?</p>
+    <div class="toggle-row">
+      <button type="button" class="toggle-btn active" data-timed="false">Free Play</button>
+      <button type="button" class="toggle-btn" data-timed="true">20 Minute Timer</button>
+    </div>
+    <p class="subtitle">Pick your cart crew!</p>
+    <div class="edition-row">
+      <button type="button" id="pony-edition-btn" class="edition-btn">🦄 Pony Edition</button>
+      <button type="button" id="family-edition-btn" class="edition-btn">👪 Family Edition</button>
+    </div>
+  </div>
+
+  <div id="screen-family-setup" class="screen hidden">
+    <p class="subtitle">Who's playing? Give each person a name and a color.</p>
+    <div id="family-rows"></div>
+    <div class="family-actions">
+      <button type="button" id="add-person-btn">+ Add Person</button>
+    </div>
+    <button type="button" id="family-start-btn" class="big-btn">Start Game</button>
+    <button type="button" id="family-back-btn">⟵ Back</button>
+  </div>
+
+  <div id="screen-game" class="screen hidden">
+    <div id="game-top">
+      <div id="progress">Cart <span id="round-num">1</span> of 10</div>
+      <div id="session-timer" class="hidden"></div>
+      <div id="matched-count">⭐ <span id="matched-num">0</span></div>
+    </div>
+
+    <div id="track">
+      <div id="cart" class="cart">
+        <div class="cart-badge" id="cart-badge"></div>
+        <div class="cart-color-name" id="cart-color-name"></div>
+        <div class="cart-wheels"><span></span><span></span></div>
+        <div class="patience-bar"><div class="patience-fill" id="patience-fill"></div></div>
+      </div>
+      <div id="queue-preview"></div>
+    </div>
+
+    <div id="shelf"></div>
+
+    <button type="button" id="quit-btn">✕ New Game</button>
+  </div>
+
+  <div id="screen-results" class="screen hidden">
+    <h2 id="results-title"></h2>
+    <button type="button" id="play-again-btn" class="big-btn">Play Again</button>
+    <button type="button" id="new-edition-btn">Different Crew</button>
+  </div>
+
+  <script>
+    const PONIES = [
+      { img: '../tictactoe/images/twilight.png',   name: 'Twilight',   color: 'purple' },
+      { img: '../tictactoe/images/luna.png',       name: 'Luna',       color: 'green'  },
+      { img: '../tictactoe/images/celestia.png',   name: 'Celestia',   color: 'orange' },
+      { img: '../tictactoe/images/applejack.png',  name: 'Applejack',  color: 'red'    },
+      { img: '../tictactoe/images/sunset.png',     name: 'Sunset',     color: 'red'    },
+      { img: '../tictactoe/images/starlight.png',  name: 'Starlight',  color: 'green'  },
+      { img: '../tictactoe/images/trixie.png',     name: 'Trixie',     color: 'yellow' },
+      { img: '../tictactoe/images/fluttershy.png', name: 'Fluttershy', color: 'yellow' },
+      { img: '../tictactoe/images/rarity.png',     name: 'Rarity',     color: 'purple' },
+      { img: '../tictactoe/images/cadance.png',    name: 'Cadance',    color: 'orange' },
+    ];
+
+    const COLORS = {
+      red:    { hex: '#ef5350', name: 'Red'    },
+      orange: { hex: '#ffa726', name: 'Orange' },
+      yellow: { hex: '#ffd600', name: 'Yellow' },
+      green:  { hex: '#66bb6a', name: 'Green'  },
+      purple: { hex: '#ab47bc', name: 'Purple' },
+    };
+    const COLOR_KEYS = Object.keys(COLORS);
+
+    const CONFETTI_COLORS = ['#ff6f61','#ffd200','#6dd5ed','#a8e063','#f7971e','#c471ed','#12c2e9'];
+
+    const TOTAL_ROUNDS = 10;
+    const PATIENCE_MS = 6000;
+    const ANIM_MS = 600;
+    const MIN_FAMILY = 2;
+    const MAX_FAMILY = 10;
+
+    const rowsEl = document.getElementById('family-rows');
+    const addBtn = document.getElementById('add-person-btn');
+    const shelfEl = document.getElementById('shelf');
+    const roundNumEl = document.getElementById('round-num');
+    const matchedNumEl = document.getElementById('matched-num');
+    const sessionTimerEl = document.getElementById('session-timer');
+    const cartEl = document.getElementById('cart');
+    const cartBadgeEl = document.getElementById('cart-badge');
+    const cartColorNameEl = document.getElementById('cart-color-name');
+    const patienceFillEl = document.getElementById('patience-fill');
+    const queuePreviewEl = document.getElementById('queue-preview');
+    const resultsTitleEl = document.getElementById('results-title');
+
+    let characters = [];
+    let colorsInPlay = [];
+    let timedMode = false;
+    let sessionSecondsLeft = 0;
+    let sessionIntervalId = null;
+    let round = 0;
+    let matched = 0;
+    let cartQueue = [];
+    let activeCartColor = null;
+    let patienceTimeoutId = null;
+    let resolving = false;
+
+    let familyDraft = [];
+    let nextFamilyId = 1;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showScreen(name) {
+      ['edition', 'family-setup', 'game', 'results'].forEach(s =>
+        document.getElementById('screen-' + s).classList.toggle('hidden', s !== name));
+    }
+
+    function addFamilyRow() {
+      if (familyDraft.length >= MAX_FAMILY) return;
+      familyDraft.push({ id: nextFamilyId++, name: '', color: COLOR_KEYS[familyDraft.length % COLOR_KEYS.length] });
+      renderFamilyRows();
+    }
+
+    function removeFamilyRow(id) {
+      if (familyDraft.length <= MIN_FAMILY) return;
+      familyDraft = familyDraft.filter(r => r.id !== id);
+      renderFamilyRows();
+    }
+
+    function renderFamilyRows() {
+      rowsEl.innerHTML = '';
+      familyDraft.forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'family-row';
+        row.dataset.id = entry.id;
+        row.innerHTML = `
+          <input type="text" class="name-input" placeholder="Name" value="${entry.name.replace(/"/g, '&quot;')}">
+          <div class="color-pick">${COLOR_KEYS.map(k =>
+            `<button type="button" class="color-swatch${entry.color === k ? ' selected' : ''}" data-color="${k}" style="background:${COLORS[k].hex}" aria-label="${COLORS[k].name}"></button>`
+          ).join('')}</div>
+          <button type="button" class="remove-row-btn" aria-label="Remove">✕</button>
+        `;
+        row.querySelector('.name-input').addEventListener('input', e => { entry.name = e.target.value; });
+        row.querySelectorAll('.color-swatch').forEach(btn => btn.addEventListener('click', () => {
+          entry.color = btn.dataset.color;
+          row.querySelectorAll('.color-swatch').forEach(b => b.classList.toggle('selected', b === btn));
+        }));
+        const removeBtn = row.querySelector('.remove-row-btn');
+        removeBtn.addEventListener('click', () => removeFamilyRow(entry.id));
+        removeBtn.style.visibility = familyDraft.length <= MIN_FAMILY ? 'hidden' : 'visible';
+        rowsEl.appendChild(row);
+      });
+      addBtn.disabled = familyDraft.length >= MAX_FAMILY;
+    }
+
+    function buildQueue(colors, n) {
+      let pool = [];
+      while (pool.length < n) pool = pool.concat(shuffle(colors));
+      return shuffle(pool.slice(0, n));
+    }
+
+    function renderShelf() {
+      shelfEl.innerHTML = '';
+      characters.forEach((char, i) => {
+        const letter = String.fromCharCode(65 + i);
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'shelf-tile';
+        tile.dataset.index = i;
+        tile.innerHTML = `
+          <span class="tile-letter">${letter}</span>
+          ${char.img
+            ? `<img src="${char.img}" alt="${char.name}">`
+            : `<div class="avatar-circle" style="background:${COLORS[char.color].hex}">${char.name.trim().charAt(0).toUpperCase()}</div>`}
+          <span class="tile-name">${char.name}</span>
+          <span class="tile-color"><span class="dot" style="background:${COLORS[char.color].hex}"></span>${COLORS[char.color].name}</span>
+        `;
+        tile.addEventListener('click', () => handleShelfClick(char, tile));
+        shelfEl.appendChild(tile);
+      });
+    }
+
+    function renderQueuePreview() {
+      queuePreviewEl.innerHTML = '';
+      cartQueue.slice(round + 1, round + 4).forEach(c => {
+        const dot = document.createElement('span');
+        dot.className = 'queue-dot';
+        dot.style.background = COLORS[c].hex;
+        queuePreviewEl.appendChild(dot);
+      });
+    }
+
+    function startPatience() {
+      clearTimeout(patienceTimeoutId);
+      patienceFillEl.style.transition = 'none';
+      patienceFillEl.style.width = '100%';
+      void patienceFillEl.offsetWidth;
+      patienceFillEl.style.transition = `width ${PATIENCE_MS}ms linear`;
+      patienceFillEl.style.width = '0%';
+      patienceTimeoutId = setTimeout(missCart, PATIENCE_MS);
+    }
+
+    function loadNextCart() {
+      if (round >= TOTAL_ROUNDS) { endGame(); return; }
+      activeCartColor = cartQueue[round];
+      roundNumEl.textContent = round + 1;
+      cartEl.classList.remove('cart-matched', 'cart-missed');
+      cartBadgeEl.style.background = COLORS[activeCartColor].hex;
+      cartColorNameEl.textContent = COLORS[activeCartColor].name + ' Cart';
+      cartEl.classList.add('cart-enter');
+      setTimeout(() => cartEl.classList.remove('cart-enter'), ANIM_MS);
+      startPatience();
+      renderQueuePreview();
+    }
+
+    function handleShelfClick(char, tile) {
+      if (resolving || !activeCartColor) return;
+      if (char.color === activeCartColor) {
+        matchCart();
+      } else {
+        tile.classList.remove('nope');
+        void tile.offsetWidth;
+        tile.classList.add('nope');
+      }
+    }
+
+    function matchCart() {
+      resolving = true;
+      clearTimeout(patienceTimeoutId);
+      matched++;
+      matchedNumEl.textContent = matched;
+      cartEl.classList.add('cart-matched');
+      spawnConfetti(18);
+      setTimeout(() => { round++; resolving = false; loadNextCart(); }, ANIM_MS);
+    }
+
+    function missCart() {
+      resolving = true;
+      cartEl.classList.add('cart-missed');
+      setTimeout(() => { round++; resolving = false; loadNextCart(); }, ANIM_MS);
+    }
+
+    function updateSessionTimerDisplay() {
+      const m = Math.floor(sessionSecondsLeft / 60);
+      const s = sessionSecondsLeft % 60;
+      sessionTimerEl.textContent = `⏱ ${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function startSessionTimer() {
+      sessionSecondsLeft = 20 * 60;
+      sessionTimerEl.classList.remove('hidden');
+      updateSessionTimerDisplay();
+      sessionIntervalId = setInterval(() => {
+        sessionSecondsLeft--;
+        updateSessionTimerDisplay();
+        if (sessionSecondsLeft <= 0) { clearInterval(sessionIntervalId); endGame(); }
+      }, 1000);
+    }
+
+    function stopTimers() {
+      clearTimeout(patienceTimeoutId);
+      clearInterval(sessionIntervalId);
+    }
+
+    function startGame() {
+      stopTimers();
+      round = 0;
+      matched = 0;
+      resolving = false;
+      matchedNumEl.textContent = '0';
+      cartQueue = buildQueue(colorsInPlay, TOTAL_ROUNDS);
+      renderShelf();
+      showScreen('game');
+      if (timedMode) startSessionTimer(); else sessionTimerEl.classList.add('hidden');
+      loadNextCart();
+    }
+
+    function endGame() {
+      stopTimers();
+      resultsTitleEl.textContent = `🎉 You matched ${matched} of ${TOTAL_ROUNDS} carts!`;
+      showScreen('results');
+      spawnConfetti(60);
+    }
+
+    function spawnConfetti(count = 60) {
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+        el.style.width = (8 + Math.random() * 10) + 'px';
+        el.style.height = el.style.width;
+        el.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+        el.style.animationDelay = (Math.random() * 0.5) + 's';
+        document.body.appendChild(el);
+        el.addEventListener('animationend', () => el.remove());
+      }
+    }
+
+    document.querySelectorAll('.toggle-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      timedMode = btn.dataset.timed === 'true';
+    }));
+
+    document.getElementById('pony-edition-btn').addEventListener('click', () => {
+      characters = PONIES.slice();
+      colorsInPlay = [...new Set(characters.map(c => c.color))];
+      startGame();
+    });
+
+    document.getElementById('family-edition-btn').addEventListener('click', () => showScreen('family-setup'));
+    document.getElementById('family-back-btn').addEventListener('click', () => showScreen('edition'));
+    document.getElementById('add-person-btn').addEventListener('click', addFamilyRow);
+
+    document.getElementById('family-start-btn').addEventListener('click', () => {
+      let valid = true;
+      familyDraft.forEach(entry => {
+        const input = rowsEl.querySelector(`[data-id="${entry.id}"] .name-input`);
+        if (!entry.name.trim()) { valid = false; input.classList.add('invalid'); }
+        else input.classList.remove('invalid');
+      });
+      if (!valid) return;
+      characters = familyDraft.map(e => ({ name: e.name.trim(), color: e.color }));
+      colorsInPlay = [...new Set(characters.map(c => c.color))];
+      startGame();
+    });
+
+    document.getElementById('quit-btn').addEventListener('click', () => {
+      stopTimers();
+      showScreen('edition');
+    });
+
+    document.getElementById('play-again-btn').addEventListener('click', startGame);
+    document.getElementById('new-edition-btn').addEventListener('click', () => showScreen('edition'));
+
+    addFamilyRow();
+    addFamilyRow();
+    addFamilyRow();
+    showScreen('edition');
+  </script>
+</body>
+</html>
