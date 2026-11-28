@@ -227,6 +227,23 @@
       <circle cx="140" cy="100" r="34" fill="#4f8f40" opacity="0.5"/>
     </svg>`;
 
+    const BOOK_SVG = `<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;">
+      <path d="M10 30 L95 20 L95 120 L10 110 Z" fill="#fef6e4" stroke="#c9a66b" stroke-width="3"/>
+      <path d="M190 30 L105 20 L105 120 L190 110 Z" fill="#fef6e4" stroke="#c9a66b" stroke-width="3"/>
+      <line x1="100" y1="18" x2="100" y2="122" stroke="#c9a66b" stroke-width="4"/>
+      <line x1="25" y1="45" x2="80" y2="40" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="25" y1="60" x2="80" y2="55" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="25" y1="75" x2="80" y2="70" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="120" y1="40" x2="175" y2="45" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="120" y1="55" x2="175" y2="60" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="120" y1="70" x2="175" y2="75" stroke="#d8c4a0" stroke-width="3"/>
+    </svg>`;
+
+    const DECOR = {
+      oakTree: { svg: OAK_TREE_SVG, aspect: '200/260' },
+      book:    { svg: BOOK_SVG,     aspect: '200/140' },
+    };
+
     // Each page: bg (CSS), characters [{key, size, left, delay}], text
     const PAGES = [
       {
@@ -246,7 +263,8 @@
       {
         bg: 'linear-gradient(180deg, #90caf9 0%, #bbdefb 55%, #a5d6a7 55%, #81c784 100%)',
         decor: [
-          { svg: 'oakTree', left: '2%', width: 230 },
+          { type: 'oakTree', left: '2%', width: 230 },
+          { type: 'book', left: '38%', width: 85, bottom: '10%' },
         ],
         chars: [
           { key: 'twilight', size: 160, left: '30%', delay: 0 },
@@ -334,9 +352,10 @@
       sceneEl.innerHTML = '';
 
       (p.decor || []).forEach(d => {
+        const def = DECOR[d.type];
         const div = document.createElement('div');
-        div.style.cssText = `position:absolute;bottom:0;left:${d.left};width:${(d.width / 820 * 100)}%;aspect-ratio:200/260;`;
-        div.innerHTML = OAK_TREE_SVG;
+        div.style.cssText = `position:absolute;bottom:${d.bottom || '0'};left:${d.left};width:${(d.width / 820 * 100)}%;aspect-ratio:${def.aspect};`;
+        div.innerHTML = def.svg;
         sceneEl.appendChild(div);
       });
 
