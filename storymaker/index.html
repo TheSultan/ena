@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Make a Story</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #e8eaf6, #fce4ec);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: 'Segoe UI', sans-serif;
+    padding: 18px;
+    gap: 14px;
+    touch-action: manipulation;
+  }
+
+  h1 {
+    font-size: 2rem;
+    color: #7b1fa2;
+    text-shadow: 2px 2px 0 #fff;
+    text-align: center;
+  }
+
+  #story-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #6a1b9a;
+    text-align: center;
+    border: 3px solid #ce93d8;
+    border-radius: 50px;
+    padding: 8px 20px;
+    width: 100%;
+    max-width: 420px;
+    background: white;
+  }
+
+  #layout {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 960px;
+    justify-content: center;
+  }
+
+  #palette {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 20px;
+    padding: 12px 10px;
+    border: 2px solid rgba(255,255,255,0.8);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    max-width: 230px;
+  }
+
+  .palette-label {
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #9c27b0;
+    text-align: center;
+    letter-spacing: 0.06em;
+    margin: 4px 0 2px;
+  }
+
+  .palette-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  .piece-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    border: 3px solid transparent;
+    background: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transition: transform 0.1s, border-color 0.15s;
+  }
+
+  .piece-btn img, .piece-btn svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  .piece-btn:hover { transform: scale(1.1); }
+
+  .piece-btn.active {
+    border-color: #ab47bc;
+    background: #f3e5f5;
+    transform: scale(1.08);
+  }
+
+  #scene-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+  }
+
+  #bg-swatches {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .bg-swatch {
+    width: 44px;
+    height: 32px;
+    border-radius: 8px;
+    border: 3px solid transparent;
+    cursor: pointer;
+  }
+
+  .bg-swatch.active { border-color: #ab47bc; }
+
+  #scene {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    aspect-ratio: 680 / 460;
+    border-radius: 24px;
+    overflow: hidden;
+    cursor: crosshair;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    border: 3px solid rgba(255,255,255,0.7);
+  }
+
+  .placed {
+    position: absolute;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.1s;
+  }
+
+  .placed:hover { transform: scale(1.08); }
+  .placed img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .placed svg { width: 100%; height: 100%; display: block; }
+
+  #controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    align-items: center;
+  }
+
+  #controls label { font-size: 0.85rem; font-weight: 700; color: #7b1fa2; }
+
+  .size-btn, #clear-btn, #save-page-btn, #finish-btn, #reset-btn, #edit-btn, .nav-btn {
+    background: white;
+    border: 3px solid #ce93d8;
+    border-radius: 50px;
+    padding: 8px 18px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #6a1b9a;
+    cursor: pointer;
+    transition: background 0.1s, transform 0.1s;
+    font-family: inherit;
+  }
+
+  .size-btn.active { background: #ab47bc; color: white; border-color: #7b1fa2; }
+  #clear-btn { border-color: #ef9a9a; color: #c62828; }
+  #clear-btn:hover { background: #ffebee; }
+
+  #hint {
+    font-size: 0.9rem;
+    color: #9c27b0;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  #caption-input {
+    width: 100%;
+    max-width: 680px;
+    min-height: 54px;
+    border: 3px solid #ce93d8;
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 1.1rem;
+    font-family: inherit;
+    color: #3e2a14;
+    resize: vertical;
+  }
+
+  #page-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  #save-page-btn {
+    background: #7b1fa2;
+    color: white;
+    border-color: #7b1fa2;
+    font-size: 1rem;
+    padding: 10px 24px;
+  }
+
+  #save-page-btn:hover { transform: scale(1.05); }
+
+  #page-counter { font-weight: 800; color: #7b1fa2; }
+
+  #saved-list {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .saved-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    color: #4a148c;
+  }
+
+  .saved-row .num { font-weight: 800; flex-shrink: 0; }
+  .saved-row .cap { flex: 1; }
+  .saved-row button {
+    background: none;
+    border: none;
+    color: #c62828;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+
+  #bottom-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+
+  #finish-btn {
+    background: #43a047;
+    color: white;
+    border-color: #43a047;
+    font-size: 1.05rem;
+    padding: 12px 26px;
+  }
+
+  #reset-btn { border-color: #ef9a9a; color: #c62828; }
+
+  /* ---- Read mode (storybook) ---- */
+  #read-mode { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
+  #book {
+    position: relative;
+    width: 100%;
+    max-width: 820px;
+    min-height: 480px;
+    background: white;
+    border-radius: 6px 28px 28px 6px;
+    box-shadow: -8px 0 0 #c8a97e, -14px 0 0 #a07850, 0 12px 48px rgba(0,0,0,0.6);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-left: 8px solid #e0c89a;
+  }
+
+  #read-page { flex: 1; display: flex; flex-direction: column; animation: page-turn 0.5s ease both; }
+
+  @keyframes page-turn {
+    from { opacity: 0; transform: translateX(30px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  #read-scene { position: relative; aspect-ratio: 820 / 310; overflow: hidden; flex-shrink: 0; }
+
+  #read-text-area { padding: 20px 32px 14px; flex: 1; background: #fffdf6; border-top: 2px solid #e8dcc8; }
+
+  #story-text { font-size: 1.25rem; color: #3e2a14; line-height: 1.7; text-align: center; font-family: Georgia, serif; }
+
+  #read-footer { display: flex; align-items: center; justify-content: space-between; padding: 10px 28px 14px; background: #fffdf6; }
+
+  #page-num { font-size: 0.85rem; color: #a07850; font-style: italic; }
+
+  .nav-btn { background: #ab47bc; color: white; border: none; padding: 10px 28px; font-size: 1rem; font-weight: 800; }
+  .nav-btn:hover:not(:disabled) { transform: scale(1.07); }
+  .nav-btn:disabled { opacity: 0.25; cursor: default; }
+
+  .title-scene {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+  }
+
+  .title-scene h2 {
+    font-size: 2.2rem; color: #7b1fa2; text-shadow: 1px 2px 0 rgba(255,255,255,0.7);
+    text-align: center; line-height: 1.3; font-family: Georgia, serif; padding: 0 20px;
+  }
+
+  .confetti {
+    position: fixed; top: -12px; border-radius: 3px; animation: fall linear forwards;
+    z-index: 20; pointer-events: none;
+  }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+  @media (max-width: 700px) {
+    body { padding: 12px; }
+    #layout { flex-direction: column; align-items: stretch; }
+    #palette { max-width: none; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+    .piece-btn { width: 48px; height: 48px; }
+    #scene { border-radius: 16px; }
+    h1 { font-size: 1.5rem; }
+    #book { min-height: 0; }
+    #read-scene { aspect-ratio: 1.5; }
+    .title-scene h2 { font-size: 1.6rem; }
+    #read-text-area { padding: 14px 16px 10px; }
+    #story-text { font-size: 1.05rem; line-height: 1.55; }
+    #read-footer { padding: 8px 14px 12px; }
+    .nav-btn { padding: 10px 18px; font-size: 0.95rem; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Make a Story ✨</h1>
+
+<div id="build-mode">
+  <div style="text-align:center; margin-bottom: 14px;">
+    <input id="story-title" value="Ena's Story" maxlength="60">
+  </div>
+
+  <div id="layout">
+    <div id="palette">
+      <div class="palette-label">Ponies</div>
+      <div id="char-palette" class="palette-grid"></div>
+      <div class="palette-label">Props</div>
+      <div id="prop-palette" class="palette-grid"></div>
+    </div>
+
+    <div id="scene-wrap">
+      <div id="bg-swatches"></div>
+      <div id="scene"></div>
+      <div id="controls">
+        <label>Size:</label>
+        <button class="size-btn" data-size="100">Small</button>
+        <button class="size-btn active" data-size="160">Medium</button>
+        <button class="size-btn" data-size="230">Big</button>
+        <button id="clear-btn">Clear page</button>
+      </div>
+      <div id="hint">Pick a piece, then click the scene to place it. Click a placed piece to remove it.</div>
+      <textarea id="caption-input" placeholder="What's happening on this page?"></textarea>
+      <div id="page-actions">
+        <button id="save-page-btn">Save this page →</button>
+        <span id="page-counter">Page 1</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="saved-list"></div>
+
+  <div id="bottom-actions">
+    <button id="finish-btn">📖 Finish &amp; read our story</button>
+    <button id="reset-btn">Start a brand new story</button>
+  </div>
+</div>
+
+<div id="read-mode" style="display:none;">
+  <div id="book">
+    <div id="read-page">
+      <div id="read-scene"></div>
+      <div id="read-text-area"><p id="story-text"></p></div>
+      <div id="read-footer">
+        <button class="nav-btn" id="prev-btn">← Back</button>
+        <span id="page-num"></span>
+        <button class="nav-btn" id="next-btn">Next →</button>
+      </div>
+    </div>
+  </div>
+  <button id="edit-btn">✏️ Keep editing</button>
+</div>
+
+<script>
+  const CHARACTERS = [
+    { key: 'twilight',   img: '../tictactoe/images/twilight.png',   name: 'Twilight'   },
+    { key: 'luna',       img: '../tictactoe/images/luna.png',       name: 'Luna'       },
+    { key: 'celestia',   img: '../tictactoe/images/celestia.png',   name: 'Celestia'   },
+    { key: 'applejack',  img: '../tictactoe/images/applejack.png',  name: 'Applejack'  },
+    { key: 'sunset',     img: '../tictactoe/images/sunset.png',     name: 'Sunset'     },
+    { key: 'starlight',  img: '../tictactoe/images/starlight.png',  name: 'Starlight'  },
+    { key: 'trixie',     img: '../tictactoe/images/trixie.png',     name: 'Trixie'     },
+    { key: 'fluttershy', img: '../tictactoe/images/fluttershy.png', name: 'Fluttershy' },
+    { key: 'rarity',     img: '../tictactoe/images/rarity.png',     name: 'Rarity'     },
+    { key: 'cadance',    img: '../tictactoe/images/cadance.png',    name: 'Cadance'    },
+  ];
+
+  const PROPS = {
+    tree: { name: 'Tree', aspect: '200/260', svg: `<svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="100" cy="248" rx="58" ry="10" fill="rgba(0,0,0,0.12)"/>
+      <rect x="88" y="145" width="24" height="105" fill="#6d4c2f"/>
+      <path d="M100 155 L75 185 M100 155 L125 190 M100 165 L62 172" stroke="#6d4c2f" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <circle cx="100" cy="90" r="75" fill="#5a9e4a"/>
+      <circle cx="52" cy="122" r="48" fill="#5a9e4a"/>
+      <circle cx="148" cy="122" r="48" fill="#5a9e4a"/>
+      <circle cx="100" cy="58" r="55" fill="#6cb858"/>
+      <circle cx="60" cy="95" r="34" fill="#4f8f40" opacity="0.5"/>
+      <circle cx="140" cy="100" r="34" fill="#4f8f40" opacity="0.5"/>
+    </svg>` },
+    book: { name: 'Book', aspect: '200/140', svg: `<svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg">
+      <path d="M10 30 L95 20 L95 120 L10 110 Z" fill="#fef6e4" stroke="#c9a66b" stroke-width="3"/>
+      <path d="M190 30 L105 20 L105 120 L190 110 Z" fill="#fef6e4" stroke="#c9a66b" stroke-width="3"/>
+      <line x1="100" y1="18" x2="100" y2="122" stroke="#c9a66b" stroke-width="4"/>
+      <line x1="25" y1="45" x2="80" y2="40" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="25" y1="60" x2="80" y2="55" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="25" y1="75" x2="80" y2="70" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="120" y1="40" x2="175" y2="45" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="120" y1="55" x2="175" y2="60" stroke="#d8c4a0" stroke-width="3"/>
+      <line x1="120" y1="70" x2="175" y2="75" stroke="#d8c4a0" stroke-width="3"/>
+    </svg>` },
+    sun: { name: 'Sun', aspect: '1/1', svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <g stroke="#FFB300" stroke-width="6" stroke-linecap="round">
+        <line x1="50" y1="4" x2="50" y2="18"/><line x1="50" y1="82" x2="50" y2="96"/>
+        <line x1="4" y1="50" x2="18" y2="50"/><line x1="82" y1="50" x2="96" y2="50"/>
+        <line x1="18" y1="18" x2="27" y2="27"/><line x1="73" y1="73" x2="82" y2="82"/>
+        <line x1="82" y1="18" x2="73" y2="27"/><line x1="27" y1="73" x2="18" y2="82"/>
+      </g>
+      <circle cx="50" cy="50" r="26" fill="#FFD54F"/>
+    </svg>` },
+    cloud: { name: 'Cloud', aspect: '160/90', svg: `<svg viewBox="0 0 160 90" xmlns="http://www.w3.org/2000/svg">
+      <g fill="#fff" stroke="#cfd8dc" stroke-width="2.5">
+        <ellipse cx="55" cy="55" rx="40" ry="26"/>
+        <ellipse cx="95" cy="48" rx="34" ry="24"/>
+        <ellipse cx="75" cy="62" rx="46" ry="22"/>
+      </g>
+    </svg>` },
+    star: { name: 'Star', aspect: '1/1', svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="50,4 61,37 96,37 68,58 78,92 50,71 22,92 32,58 4,37 39,37" fill="#FFD54F" stroke="#F9A825" stroke-width="3"/>
+    </svg>` },
+    heart: { name: 'Heart', aspect: '100/90', svg: `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg">
+      <path d="M50 85 C20 60 2 40 2 22 C2 8 14 0 26 0 C36 0 46 6 50 16 C54 6 64 0 74 0 C86 0 98 8 98 22 C98 40 80 60 50 85 Z" fill="#F06292"/>
+    </svg>` },
+    rainbow: { name: 'Rainbow', aspect: '200/110', svg: `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg">
+      <path d="M10 110 A90 90 0 0 1 190 110" fill="none" stroke="#EF5350" stroke-width="12"/>
+      <path d="M24 110 A76 76 0 0 1 176 110" fill="none" stroke="#FFA726" stroke-width="12"/>
+      <path d="M38 110 A62 62 0 0 1 162 110" fill="none" stroke="#FFEE58" stroke-width="12"/>
+      <path d="M52 110 A48 48 0 0 1 148 110" fill="none" stroke="#66BB6A" stroke-width="12"/>
+      <path d="M66 110 A34 34 0 0 1 134 110" fill="none" stroke="#42A5F5" stroke-width="12"/>
+      <path d="M80 110 A20 20 0 0 1 120 110" fill="none" stroke="#AB47BC" stroke-width="12"/>
+    </svg>` },
+    flower: { name: 'Flower', aspect: '1/1', svg: `<svg viewBox="0 0 90 90" xmlns="http://www.w3.org/2000/svg">
+      <g fill="#F48FB1"><circle cx="45" cy="20" r="16"/><circle cx="45" cy="70" r="16"/><circle cx="20" cy="45" r="16"/><circle cx="70" cy="45" r="16"/></g>
+      <circle cx="45" cy="45" r="14" fill="#FFEE58"/>
+    </svg>` },
+    house: { name: 'House', aspect: '1/1', svg: `<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="10,70 150,70 80,10" fill="#EF5350"/>
+      <rect x="10" y="70" width="140" height="90" fill="#FFB74D"/>
+      <rect x="60" y="110" width="40" height="50" fill="#FFF3E0"/>
+    </svg>` },
+    slide: { name: 'Slide', aspect: '160/200', svg: `<svg viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
+      <rect x="30" y="20" width="12" height="140" fill="#D98236"/>
+      <rect x="70" y="20" width="12" height="140" fill="#D98236"/>
+      <rect x="24" y="10" width="64" height="16" rx="4" fill="#E89A52"/>
+      <path d="M82 26 C120 40,140 80,140 120 L140 150 C110 140,90 100,82 60 Z" fill="#4FC3F7" stroke="#2196D6" stroke-width="3"/>
+      <ellipse cx="120" cy="175" rx="35" ry="18" fill="#F3D59B"/>
+    </svg>` },
+    pool: { name: 'Pool', aspect: '160/90', svg: `<svg viewBox="0 0 160 90" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="80" cy="45" rx="76" ry="38" fill="#1E88E5"/>
+      <ellipse cx="80" cy="38" rx="76" ry="38" fill="#4FC3F7"/>
+    </svg>` },
+    sandbox: { name: 'Sandbox', aspect: '160/80', svg: `<svg viewBox="0 0 160 80" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="80" cy="42" rx="72" ry="30" fill="#E3BE7A"/>
+      <ellipse cx="80" cy="34" rx="72" ry="30" fill="#F3D59B"/>
+    </svg>` },
+  };
+
+  const BACKGROUNDS = [
+    { key: 'meadow', css: 'linear-gradient(180deg, #90caf9 0%, #bbdefb 55%, #a5d6a7 55%, #81c784 100%)' },
+    { key: 'sunset', css: 'linear-gradient(180deg, #f06292 0%, #f48fb1 45%, #fce4ec 45%, #fff9c4 100%)' },
+    { key: 'night',  css: 'linear-gradient(180deg, #1a0a2e 0%, #4a148c 50%, #1b5e20 50%, #2e7d32 100%)' },
+    { key: 'beach',  css: 'linear-gradient(180deg, #4fc3f7 0%, #81d4fa 55%, #fff59d 55%, #ffe082 100%)' },
+    { key: 'castle', css: 'linear-gradient(180deg, #7e57c2 0%, #9575cd 40%, #b39ddb 40%, #d1c4e9 100%)' },
+  ];
+
+  const CONFETTI_COLORS = ['#ff6f61','#ffd200','#6dd5ed','#a8e063','#f7971e','#c471ed','#12c2e9'];
+
+  let pages = JSON.parse(localStorage.getItem('storymaker_pages') || '[]');
+  let currentItems = [];
+  let currentBg = BACKGROUNDS[0].key;
+  let selectedTool = null;
+  let placeSize = 160;
+  let readIdx = 0;
+
+  const scene        = document.getElementById('scene');
+  const charPalette  = document.getElementById('char-palette');
+  const propPalette  = document.getElementById('prop-palette');
+  const bgSwatches   = document.getElementById('bg-swatches');
+  const captionInput = document.getElementById('caption-input');
+  const pageCounter  = document.getElementById('page-counter');
+  const savedList    = document.getElementById('saved-list');
+  const storyTitleEl = document.getElementById('story-title');
+
+  storyTitleEl.value = localStorage.getItem('storymaker_title') || 'Ena\'s Story';
+  storyTitleEl.addEventListener('input', () => localStorage.setItem('storymaker_title', storyTitleEl.value));
+
+  CHARACTERS.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'piece-btn';
+    btn.title = c.name;
+    btn.innerHTML = `<img src="${c.img}" alt="${c.name}">`;
+    btn.addEventListener('click', () => selectTool(btn, { type: 'char', key: c.key }));
+    charPalette.appendChild(btn);
+  });
+
+  Object.keys(PROPS).forEach(key => {
+    const p = PROPS[key];
+    const btn = document.createElement('button');
+    btn.className = 'piece-btn';
+    btn.title = p.name;
+    btn.innerHTML = p.svg;
+    btn.addEventListener('click', () => selectTool(btn, { type: 'prop', key }));
+    propPalette.appendChild(btn);
+  });
+
+  BACKGROUNDS.forEach(bg => {
+    const sw = document.createElement('button');
+    sw.className = 'bg-swatch';
+    sw.style.background = bg.css;
+    if (bg.key === currentBg) sw.classList.add('active');
+    sw.addEventListener('click', () => {
+      currentBg = bg.key;
+      document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      scene.style.background = bg.css;
+    });
+    bgSwatches.appendChild(sw);
+  });
+  scene.style.background = BACKGROUNDS[0].css;
+
+  function selectTool(btn, tool) {
+    document.querySelectorAll('.piece-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedTool = tool;
+    scene.style.cursor = 'copy';
+  }
+
+  function elementFor(item) {
+    const el = document.createElement('div');
+    el.className = 'placed';
+    el.style.left = item.left + '%';
+    el.style.top = item.top + '%';
+    el.style.width = item.size + '%';
+    if (item.type === 'char') {
+      el.style.aspectRatio = '1';
+      el.innerHTML = `<img src="${CHARACTERS.find(c => c.key === item.key).img}" alt="">`;
+    } else {
+      el.style.aspectRatio = PROPS[item.key].aspect;
+      el.innerHTML = PROPS[item.key].svg;
+    }
+    return el;
+  }
+
+  function renderScene() {
+    scene.innerHTML = '';
+    currentItems.forEach((item, i) => {
+      const el = elementFor(item);
+      el.addEventListener('click', e => { e.stopPropagation(); currentItems.splice(i, 1); renderScene(); });
+      scene.appendChild(el);
+    });
+  }
+
+  scene.addEventListener('click', e => {
+    if (!selectedTool) return;
+    const rect = scene.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const sizePx = placeSize / 680 * rect.width;
+    currentItems.push({
+      type: selectedTool.type,
+      key: selectedTool.key,
+      left: (x - sizePx / 2) / rect.width * 100,
+      top:  (y - sizePx / 2) / rect.width * 100 * (rect.width / rect.height),
+      size: placeSize / 680 * 100,
+    });
+    renderScene();
+  });
+
+  document.querySelectorAll('.size-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      placeSize = parseInt(btn.dataset.size);
+    });
+  });
+
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    currentItems = [];
+    renderScene();
+  });
+
+  function persistPages() { localStorage.setItem('storymaker_pages', JSON.stringify(pages)); }
+
+  function renderSavedList() {
+    savedList.innerHTML = '';
+    pages.forEach((p, i) => {
+      const row = document.createElement('div');
+      row.className = 'saved-row';
+      row.innerHTML = `<span class="num">Page ${i + 1}</span><span class="cap">${p.caption || '(no words yet)'}</span>`;
+      const del = document.createElement('button');
+      del.textContent = '✕';
+      del.title = 'Remove this page';
+      del.addEventListener('click', () => { pages.splice(i, 1); persistPages(); renderSavedList(); updatePageCounter(); });
+      row.appendChild(del);
+      savedList.appendChild(row);
+    });
+  }
+
+  function updatePageCounter() { pageCounter.textContent = `Page ${pages.length + 1}`; }
+
+  document.getElementById('save-page-btn').addEventListener('click', () => {
+    pages.push({ bg: currentBg, items: JSON.parse(JSON.stringify(currentItems)), caption: captionInput.value.trim() });
+    persistPages();
+    currentItems = [];
+    captionInput.value = '';
+    renderScene();
+    renderSavedList();
+    updatePageCounter();
+    spawnConfetti(18);
+  });
+
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    if (!confirm('Start a brand new story? This clears every saved page.')) return;
+    pages = [];
+    currentItems = [];
+    persistPages();
+    renderScene();
+    renderSavedList();
+    updatePageCounter();
+  });
+
+  renderSavedList();
+  updatePageCounter();
+
+  // ---- Read mode ----
+  const buildMode  = document.getElementById('build-mode');
+  const readMode   = document.getElementById('read-mode');
+  const readScene  = document.getElementById('read-scene');
+  const readPageEl = document.getElementById('read-page');
+  const storyText  = document.getElementById('story-text');
+  const pageNumEl  = document.getElementById('page-num');
+  const prevBtn    = document.getElementById('prev-btn');
+  const nextBtn    = document.getElementById('next-btn');
+
+  function renderRead(idx) {
+    readPageEl.style.animation = 'none';
+    readPageEl.offsetWidth;
+    readPageEl.style.animation = '';
+
+    readScene.innerHTML = '';
+
+    if (idx === 0) {
+      readScene.style.background = BACKGROUNDS[4].css;
+      const div = document.createElement('div');
+      div.className = 'title-scene';
+      div.innerHTML = `<h2>${storyTitleEl.value || 'Our Story'}</h2>`;
+      readScene.appendChild(div);
+      storyText.innerHTML = '';
+    } else {
+      const p = pages[idx - 1];
+      readScene.style.background = BACKGROUNDS.find(b => b.key === p.bg).css;
+      p.items.forEach(item => readScene.appendChild(elementFor(item)));
+      storyText.textContent = p.caption;
+    }
+
+    pageNumEl.textContent = idx === 0 ? '' : `Page ${idx} of ${pages.length}`;
+    prevBtn.disabled = idx === 0;
+    const isLast = idx === pages.length;
+    nextBtn.textContent = isLast ? 'Read again! 🌟' : 'Next →';
+    if (isLast && pages.length > 0) spawnConfetti(70);
+  }
+
+  nextBtn.addEventListener('click', () => {
+    readIdx = readIdx === pages.length ? 0 : readIdx + 1;
+    renderRead(readIdx);
+  });
+  prevBtn.addEventListener('click', () => { if (readIdx > 0) { readIdx--; renderRead(readIdx); } });
+
+  document.getElementById('finish-btn').addEventListener('click', () => {
+    if (pages.length === 0) { alert('Save at least one page first!'); return; }
+    buildMode.style.display = 'none';
+    readMode.style.display = 'flex';
+    readIdx = 0;
+    renderRead(0);
+  });
+
+  document.getElementById('edit-btn').addEventListener('click', () => {
+    readMode.style.display = 'none';
+    buildMode.style.display = 'block';
+  });
+
+  function spawnConfetti(count) {
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+      el.style.width  = (8 + Math.random() * 10) + 'px';
+      el.style.height = el.style.width;
+      el.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+      el.style.animationDelay   = (Math.random() * 0.6) + 's';
+      document.body.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+  }
+</script>
+</body>
+</html>
